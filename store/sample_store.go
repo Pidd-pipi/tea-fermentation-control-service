@@ -7,9 +7,6 @@ import (
 	"example.com/tea-fermentation-control-service/domain"
 )
 
-// samplesScratch 是取样列表查询复用的共享底层缓冲，连续查询会互相覆盖。
-var samplesScratch []*domain.SampleRecord
-
 // Create 保存取样记录。
 func (s *MemoryStore) CreateSample(_ context.Context, sm *domain.SampleRecord) error {
 	if err := s.ensureOpen(); err != nil {
@@ -52,15 +49,15 @@ func (s *MemoryStore) ListSamplesByBatch(_ context.Context, batchID string) ([]*
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	ids := s.sampleIDsByBatch[batchID]
-	samplesScratch = samplesScratch[:0]
+	out := make([]*domain.SampleRecord, 0, len(ids))
 	for _, id := range ids {
 		sm, ok := s.samples[id]
 		if ok {
 			cp := *sm
-			samplesScratch = append(samplesScratch, &cp)
+			out = append(out, &cp)
 		}
 	}
-	return samplesScratch, nil
+	return out, nil
 }
 
 // List 返回全部取样记录（按时间倒序）。
@@ -70,11 +67,11 @@ func (s *MemoryStore) ListSamples(_ context.Context) ([]*domain.SampleRecord, er
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	samplesScratch = samplesScratch[:0]
+	out := make([]*domain.SampleRecord, 0, len(s.samples))
 	for _, sm := range s.samples {
 		cp := *sm
-		samplesScratch = append(samplesScratch, &cp)
+		out = append(out, &cp)
 	}
-	sort.Slice(samplesScratch, func(i, j int) bool { return samplesScratch[i].SampledAt.After(samplesScratch[j].SampledAt) })
-	return samplesScratch, nil
+	sort.Slice(out, func(i, j int) bool { return out[i].SampledAt.After(out[j].SampledAt) })
+	return out, nil
 }

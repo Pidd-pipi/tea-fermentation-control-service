@@ -6,9 +6,6 @@ import (
 	"example.com/tea-fermentation-control-service/domain"
 )
 
-// readingsScratch 是读数列表查询复用的共享底层缓冲，连续查询会互相覆盖。
-var readingsScratch []*domain.EnvReading
-
 // Create 保存环境采集记录并维护批次读数索引。
 func (s *MemoryStore) CreateReading(_ context.Context, r *domain.EnvReading) error {
 	if err := s.ensureOpen(); err != nil {
@@ -51,15 +48,15 @@ func (s *MemoryStore) ListReadingsByBatch(_ context.Context, batchID string) ([]
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	ids := s.readingIDsByBatch[batchID]
-	readingsScratch = readingsScratch[:0]
+	out := make([]*domain.EnvReading, 0, len(ids))
 	for _, id := range ids {
 		r, ok := s.readings[id]
 		if ok {
 			c := *r
-			readingsScratch = append(readingsScratch, &c)
+			out = append(out, &c)
 		}
 	}
-	return readingsScratch, nil
+	return out, nil
 }
 
 // LastByBatch 返回指定批次最近一条记录；无记录返回 nil, nil。
@@ -79,7 +76,5 @@ func (s *MemoryStore) LastReadingByBatch(_ context.Context, batchID string) (*do
 		return nil, nil
 	}
 	c := *r
-	readingsScratch = readingsScratch[:0]
-	readingsScratch = append(readingsScratch, &c)
-	return readingsScratch[0], nil
+	return &c, nil
 }
