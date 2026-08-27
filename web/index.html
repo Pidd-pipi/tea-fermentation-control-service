@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>茶叶发酵工艺曲线控制服务</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🍃</div>
+        <div>
+          <div class="brand-title">茶叶发酵控制</div>
+          <div class="brand-sub">Fermentation Control</div>
+        </div>
+      </div>
+      <nav class="nav" id="nav">
+        <a href="/" data-nav="/" class="nav-item">发酵车间总览</a>
+        <a href="/batches" data-nav="/batches" class="nav-item">批次管理</a>
+        <a href="/curves" data-nav="/curves" class="nav-item">工艺曲线库</a>
+        <a href="/sampling" data-nav="/sampling" class="nav-item">取样判定</a>
+        <a href="/alerts" data-nav="/alerts" class="nav-item">偏离告警</a>
+      </nav>
+      <div class="sidebar-footer">
+        <label class="op-label">操作人</label>
+        <input id="operator-input" class="op-input" value="现场操作员" />
+        <div class="health" id="health-pill">检测中…</div>
+      </div>
+    </aside>
+    <main class="content">
+      <header class="page-header">
+        <h1 id="page-title">发酵车间总览</h1>
+        <div id="page-actions" class="page-actions"></div>
+      </header>
+      <div id="app" class="app-container">
+        <div class="loading">加载中…</div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>
