@@ -1,0 +1,9 @@
+# 运行期数据（JSON 持久化文件）
+data/
+*.tmp
+
+# Go 构建产物
+*.exe
+*.test
+*.out
+bin/
