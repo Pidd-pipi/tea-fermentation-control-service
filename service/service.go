@@ -47,6 +47,11 @@ func NewServices(st store.Store, cfg *config.Config) *Services {
 		now:         now,
 		deviceState: make(map[string]map[string]string),
 	}
+	// 批次进入终态时，由 FermentService 释放其内存态设备状态，
+	// 防止随历史批次累积造成的内存泄漏。此处 Ferment 已构造完毕，
+	// 安全地将 forgetBatch 注入兄弟服务。
+	s.Batches.onBatchTerminal = s.Ferment.forgetBatch
+	s.Samples.onBatchTerminal = s.Ferment.forgetBatch
 	return s
 }
 

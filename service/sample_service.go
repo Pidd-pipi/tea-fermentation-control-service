@@ -16,6 +16,9 @@ type SampleService struct {
 	cfg    *config.Config
 	audits *AuditService
 	now    func() time.Time
+	// onBatchTerminal 在批次经取样判定流转到终态（完成/报废）后被调用，
+	// 用于通知 FermentService 释放该批次的内存态设备状态。可选注入，未注入按空操作。
+	onBatchTerminal func(batchID string)
 }
 
 // RecordSampleInput 取样判定请求参数。
@@ -88,6 +91,10 @@ func (s *SampleService) RecordSample(ctx context.Context, batchID string, in Rec
 	}
 	if err := s.store.UpdateBatch(ctx, b); err != nil {
 		return nil, err
+	}
+	// 判定结论把批次推进到终态（完成/报废）时，释放其内存态设备状态。
+	if s.onBatchTerminal != nil && b.IsTerminal() {
+		s.onBatchTerminal(b.ID)
 	}
 
 	message := sampleResultMessage(sm.Verdict, b)

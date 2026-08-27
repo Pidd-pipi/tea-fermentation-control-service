@@ -16,6 +16,10 @@ type BatchService struct {
 	cfg    *config.Config
 	audits *AuditService
 	now    func() time.Time
+	// onBatchTerminal 在批次流转到终态（完成/报废）后被调用，
+	// 用于通知 FermentService 释放该批次的内存态设备状态，避免长期内存泄漏。
+	// 为可选注入项，未注入时按空操作处理。
+	onBatchTerminal func(batchID string)
 }
 
 // CreateBatchInput 投料创建批次请求参数。
@@ -109,6 +113,9 @@ func (s *BatchService) CompleteBatch(ctx context.Context, id, operator, note str
 	if err := s.store.UpdateBatch(ctx, b); err != nil {
 		return nil, err
 	}
+	if s.onBatchTerminal != nil {
+		s.onBatchTerminal(b.ID)
+	}
 	_ = s.audits.RecordBatchAction(ctx, domain.ActionBatchComplete, b.ID, operator,
 		fmt.Sprintf("批次 %s 完成（进度 %.1f%%）", b.BatchNo, b.Progress), "")
 	return s.store.GetBatch(ctx, id)
@@ -133,6 +140,9 @@ func (s *BatchService) DisposeBatch(ctx context.Context, id, operator, reason st
 	b.Note = reason
 	if err := s.store.UpdateBatch(ctx, b); err != nil {
 		return nil, err
+	}
+	if s.onBatchTerminal != nil {
+		s.onBatchTerminal(b.ID)
 	}
 	_ = s.audits.RecordBatchAction(ctx, domain.ActionBatchDispose, b.ID, operator,
 		fmt.Sprintf("批次 %s 报废：%s", b.BatchNo, reason), "")

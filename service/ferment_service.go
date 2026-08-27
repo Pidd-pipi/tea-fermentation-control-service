@@ -153,8 +153,14 @@ func (s *FermentService) Alerts() *AlertService {
 // decideLinkages 依据实时温湿度与目标区间决策设备联动动作。
 // 规则：温度低于下限 -> 开启加热；湿度低于下限 -> 开启加湿；
 // 若设备此前已开启且当前回到区间内 -> 记录关闭动作。
+//
+// deviceState 是跨请求共享的可变状态，并发提交采集记录时多个 goroutine
+// 会同时读写这张 map，必须全程持有 s.mu 保护读写与按需创建内层 map。
 func (s *FermentService) decideLinkages(b *domain.FermentBatch, curve *domain.Curve, temp, humidity float64) []*domain.Linkage {
 	var out []*domain.Linkage
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	state := s.deviceState[b.ID]
 	if state == nil {
@@ -169,6 +175,16 @@ func (s *FermentService) decideLinkages(b *domain.FermentBatch, curve *domain.Cu
 		out = append(out, l)
 	}
 	return out
+}
+
+// forgetBatch 释放批次对应的内存态设备状态。
+// 批次进入终态（完成/报废）后不再有采集记录，其 deviceState 条目已无意义，
+// 清理可避免长期运行下随历史批次无限增长导致的内存泄漏。由 BatchService /
+// SampleService 在批次流转到终态时调用，自身加锁故无需调用方持锁。
+func (s *FermentService) forgetBatch(batchID string) {
+	s.mu.Lock()
+	delete(s.deviceState, batchID)
+	s.mu.Unlock()
 }
 
 // decideDevice 决策单台设备动作。typ: temp -> heater / humidity -> humidifier。
