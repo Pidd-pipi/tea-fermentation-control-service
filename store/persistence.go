@@ -51,6 +51,14 @@ func (s *MemoryStore) persistLocked(_ context.Context) error {
 		return domain.NewError(domain.ErrCodeInternal, "创建临时文件失败").WithDetail(err.Error())
 	}
 	tmpName := tmp.Name()
+	// 无论后续写/Sync/Close/Rename 在哪一步失败，都要清理残留的临时文件，
+	// 否则数据目录会堆积大量 .tmp-* 文件且无法自动清除。
+	// 成功路径在 Rename 后将 tmpName 置空，defer 即视为已完成、不再删除。
+	defer func() {
+		if tmpName != "" {
+			_ = os.Remove(tmpName)
+		}
+	}()
 
 	if err := tmp.Chmod(0o644); err != nil {
 		_ = tmp.Close()
@@ -71,6 +79,7 @@ func (s *MemoryStore) persistLocked(_ context.Context) error {
 	if err := os.Rename(tmpName, s.persistenceFile); err != nil {
 		return domain.NewError(domain.ErrCodeInternal, "原子替换持久化文件失败").WithDetail(err.Error())
 	}
+	// Rename 成功：临时文件已不存在，置空以免 defer 误删目标文件。
 	tmpName = ""
 
 	// 尽力同步目录，确保 rename 在断电后同样持久。

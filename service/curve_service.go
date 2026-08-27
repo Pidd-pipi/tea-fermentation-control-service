@@ -69,8 +69,12 @@ func (s *CurveService) CreateCurve(ctx context.Context, in SaveCurveInput, opera
 	if err := s.store.CreateCurve(ctx, c); err != nil {
 		return nil, err
 	}
-	_ = s.audits.Record(ctx, domain.ActionCurveCreate, "curve", c.ID, operator,
-		fmt.Sprintf("创建工艺曲线 %s（%s）", c.Name, c.TeaType), "", "service")
+	// 审计落盘与曲线落盘同等重要：若审计写入失败（如持久化异常）必须向上抛出，
+	// 否则会出现「曲线创建成功但审计里翻不到记录」的静默丢失。
+	if err := s.audits.Record(ctx, domain.ActionCurveCreate, "curve", c.ID, operator,
+		fmt.Sprintf("创建工艺曲线 %s（%s）", c.Name, c.TeaType), "", "service"); err != nil {
+		return nil, err
+	}
 	return s.store.GetCurve(ctx, c.ID)
 }
 
@@ -99,8 +103,11 @@ func (s *CurveService) UpdateCurve(ctx context.Context, id string, in SaveCurveI
 	if err := s.store.UpdateCurve(ctx, c); err != nil {
 		return nil, err
 	}
-	_ = s.audits.Record(ctx, domain.ActionCurveUpdate, "curve", c.ID, operator,
-		fmt.Sprintf("更新工艺曲线 %s（%s）", c.Name, c.TeaType), "", "service")
+	// 审计写入失败必须向上抛出，避免更新成功却审计无痕。
+	if err := s.audits.Record(ctx, domain.ActionCurveUpdate, "curve", c.ID, operator,
+		fmt.Sprintf("更新工艺曲线 %s（%s）", c.Name, c.TeaType), "", "service"); err != nil {
+		return nil, err
+	}
 	return s.store.GetCurve(ctx, c.ID)
 }
 
@@ -116,14 +123,18 @@ func (s *CurveService) DeleteCurve(ctx context.Context, id, operator string) err
 				"工艺曲线已被批次 %s 引用，不能删除", b.BatchNo)
 		}
 	}
-	name := ""
-	if c, err := s.store.GetCurve(ctx, id); err == nil {
-		name = c.Name
+	// 先校验曲线存在：不存在的曲线必须返回 NOT_FOUND，而不是静默成功。
+	curve, err := s.store.GetCurve(ctx, id)
+	if err != nil {
+		return err
 	}
 	if err := s.store.DeleteCurve(ctx, id); err != nil {
-		_ = err
+		return err
 	}
-	_ = s.audits.Record(ctx, domain.ActionCurveDelete, "curve", id, operator,
-		fmt.Sprintf("删除工艺曲线 %s", name), "", "service")
+	// 仅在删除真正成功后才记录审计，避免对不存在的曲线留下误导性记录。
+	if err := s.audits.Record(ctx, domain.ActionCurveDelete, "curve", id, operator,
+		fmt.Sprintf("删除工艺曲线 %s", curve.Name), "", "service"); err != nil {
+		return err
+	}
 	return nil
 }
