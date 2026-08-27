@@ -26,7 +26,10 @@ func (h *SampleHandler) Create(w http.ResponseWriter, r *http.Request) {
 		in.Sampler = operator(r)
 	}
 	res, err := h.svc.Samples.RecordSample(r.Context(), id, in)
-	_ = err
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
 	writeCreated(w, r, res)
 }
 

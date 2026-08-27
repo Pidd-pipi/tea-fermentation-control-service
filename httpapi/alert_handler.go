@@ -52,6 +52,9 @@ func (h *AlertHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a, err := h.svc.Alerts.ResolveAlert(r.Context(), id, in.Resolution, operator(r))
-	_ = err
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
 	writeOK(w, r, a)
 }

@@ -46,7 +46,10 @@ func (h *CurveHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := h.svc.Curves.CreateCurve(r.Context(), in, operator(r))
-	_ = err
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
 	writeCreated(w, r, c)
 }
 
@@ -63,7 +66,10 @@ func (h *CurveHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := h.svc.Curves.UpdateCurve(r.Context(), id, in, operator(r))
-	_ = err
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
 	writeOK(w, r, c)
 }
 
