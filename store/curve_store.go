@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"fmt"
 	"sort"
 
 	"example.com/tea-fermentation-control-service/domain"
@@ -56,7 +55,7 @@ func (s *MemoryStore) GetCurve(_ context.Context, id string) (*domain.Curve, err
 	defer s.mu.RUnlock()
 	c, ok := s.curves[id]
 	if !ok {
-		return nil, fmt.Errorf("曲线 %s 不存在", id)
+		return nil, domain.NewErrorf(domain.ErrCodeNotFound, "曲线 %s 不存在", id)
 	}
 	cp := *c
 	return &cp, nil

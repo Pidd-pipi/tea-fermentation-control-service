@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"fmt"
 	"sort"
 
 	"example.com/tea-fermentation-control-service/domain"
@@ -52,7 +51,7 @@ func (s *MemoryStore) GetAlert(_ context.Context, id string) (*domain.DeviationA
 	defer s.mu.RUnlock()
 	a, ok := s.alerts[id]
 	if !ok {
-		return nil, fmt.Errorf("告警 %s 不存在", id)
+		return nil, domain.NewErrorf(domain.ErrCodeNotFound, "告警 %s 不存在", id)
 	}
 	cp := *a
 	return &cp, nil

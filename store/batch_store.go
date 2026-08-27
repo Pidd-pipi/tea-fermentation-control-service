@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"fmt"
 	"sort"
 
 	"example.com/tea-fermentation-control-service/domain"
@@ -65,7 +64,7 @@ func (s *MemoryStore) GetBatch(_ context.Context, id string) (*domain.FermentBat
 	defer s.mu.RUnlock()
 	b, ok := s.batches[id]
 	if !ok {
-		return nil, fmt.Errorf("批次 %s 不存在", id)
+		return nil, domain.NewErrorf(domain.ErrCodeNotFound, "批次 %s 不存在", id)
 	}
 	return cloneBatch(b), nil
 }

@@ -141,11 +141,7 @@ func (s *BatchService) DisposeBatch(ctx context.Context, id, operator, reason st
 
 // GetBatch 查询单个批次。
 func (s *BatchService) GetBatch(ctx context.Context, id string) (*domain.FermentBatch, error) {
-	b, err := s.store.GetBatch(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("查询批次失败: %v", err)
-	}
-	return b, nil
+	return s.store.GetBatch(ctx, id)
 }
 
 // ListBatches 查询全部批次（按投料时间倒序）。
